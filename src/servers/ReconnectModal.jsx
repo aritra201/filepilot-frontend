@@ -6,6 +6,7 @@ import { useUiStore } from '../store/uiStore';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { HostKeyConfirm, hostKeyErrorDetails } from './HostKeyConfirm';
 
 export function ReconnectModal() {
   const reconnect = useUiStore((s) => s.reconnect);
@@ -16,21 +17,47 @@ export function ReconnectModal() {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [pendingFingerprint, setPendingFingerprint] = useState(null);
+  const [hostKeyChanged, setHostKeyChanged] = useState(null);
 
   useEffect(() => {
     if (server) setUsername(server.last_username || '');
   }, [server]);
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
+  const attemptReconnect = async (trust) => {
     try {
-      await mutation.mutateAsync({ id: reconnect.serverId, username, password });
+      await mutation.mutateAsync({
+        id: reconnect.serverId,
+        username,
+        password,
+        ...(trust
+          ? { trustHostKey: true, hostKeyFingerprint: pendingFingerprint }
+          : {}),
+      });
       toast.success('Reconnected');
       closeReconnect();
       setPassword('');
+      setPendingFingerprint(null);
+      setHostKeyChanged(null);
     } catch (err) {
+      const hostKey = hostKeyErrorDetails(err);
+      if (hostKey?.fingerprint) {
+        setPendingFingerprint(hostKey.fingerprint);
+        setHostKeyChanged(null);
+        return;
+      }
+      if (hostKey?.changed) {
+        setHostKeyChanged(hostKey.changed);
+        setPendingFingerprint(null);
+        return;
+      }
       toast.error(apiErrorMessage(err, 'Reconnect failed'));
     }
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    await attemptReconnect(false);
   };
 
   return (
@@ -69,6 +96,12 @@ export function ReconnectModal() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
+        />
+        <HostKeyConfirm
+          fingerprint={pendingFingerprint}
+          changed={hostKeyChanged}
+          loading={mutation.isPending}
+          onTrust={() => attemptReconnect(true)}
         />
       </form>
     </Modal>

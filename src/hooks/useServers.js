@@ -48,7 +48,8 @@ export function useConnectServer() {
 export function useReconnectServer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, username, password }) => serversApi.reconnect(id, { username, password }),
+    mutationFn: ({ id, username, password, trustHostKey, hostKeyFingerprint }) =>
+      serversApi.reconnect(id, { username, password, trustHostKey, hostKeyFingerprint }),
     onSuccess: async (_data, { id }) => {
       patchServerConnected(qc, id, true);
       await refreshAfterSessionRestore(qc, id);

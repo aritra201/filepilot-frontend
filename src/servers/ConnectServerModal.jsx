@@ -6,6 +6,7 @@ import { useConnectServer } from '../hooks/useServers';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { HostKeyConfirm, hostKeyErrorDetails } from './HostKeyConfirm';
 
 export function ConnectServerModal({ open, onClose }) {
   const navigate = useNavigate();
@@ -15,6 +16,8 @@ export function ConnectServerModal({ open, onClose }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [label, setLabel] = useState('');
+  const [pendingFingerprint, setPendingFingerprint] = useState(null);
+  const [hostKeyChanged, setHostKeyChanged] = useState(null);
 
   const reset = () => {
     setHost('');
@@ -22,10 +25,11 @@ export function ConnectServerModal({ open, onClose }) {
     setUsername('');
     setPassword('');
     setLabel('');
+    setPendingFingerprint(null);
+    setHostKeyChanged(null);
   };
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
+  const attemptConnect = async (trust) => {
     try {
       const data = await connect.mutateAsync({
         host,
@@ -33,14 +37,33 @@ export function ConnectServerModal({ open, onClose }) {
         username,
         password,
         label: label || undefined,
+        ...(trust
+          ? { trustHostKey: true, hostKeyFingerprint: pendingFingerprint }
+          : {}),
       });
       toast.success('Connected successfully');
       reset();
       onClose();
       navigate(`/explorer?server=${data.savedServerId}&path=${encodeURIComponent(data.rootPath || '/mnt')}`);
     } catch (err) {
+      const hostKey = hostKeyErrorDetails(err);
+      if (hostKey?.fingerprint) {
+        setPendingFingerprint(hostKey.fingerprint);
+        setHostKeyChanged(null);
+        return;
+      }
+      if (hostKey?.changed) {
+        setHostKeyChanged(hostKey.changed);
+        setPendingFingerprint(null);
+        return;
+      }
       toast.error(apiErrorMessage(err, 'Could not connect'));
     }
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    await attemptConnect(false);
   };
 
   return (
@@ -103,6 +126,12 @@ export function ConnectServerModal({ open, onClose }) {
         <p className="text-xs text-text-muted">
           The SSH password is used only for this session and is never stored.
         </p>
+        <HostKeyConfirm
+          fingerprint={pendingFingerprint}
+          changed={hostKeyChanged}
+          loading={connect.isPending}
+          onTrust={() => attemptConnect(true)}
+        />
       </form>
     </Modal>
   );

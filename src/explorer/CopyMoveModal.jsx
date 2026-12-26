@@ -11,6 +11,15 @@ export function CopyMoveModal({ open, mode, serverId, sources, onClose, onConfir
   const listing = useFiles(open ? serverId : null, dest);
   const folders = (listing.data?.entries || []).filter((e) => e.type === 'directory');
 
+  // A destination inside (or equal to) a selected source would copy a
+  // folder into itself; the backend rejects it, so block it here too.
+  const invalidDest = sources.some(
+    (src) => dest === src.path || dest.startsWith(`${src.path}/`)
+  );
+  const sameParentDest = sources.some(
+    (src) => joinPath(dest, src.name) === src.path
+  );
+
   return (
     <Modal
       open={open}
@@ -22,7 +31,11 @@ export function CopyMoveModal({ open, mode, serverId, sources, onClose, onConfir
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button loading={loading} onClick={() => onConfirm(dest)} disabled={dest === MNT_ROOT}>
+          <Button
+            loading={loading}
+            onClick={() => onConfirm(dest)}
+            disabled={dest === MNT_ROOT || invalidDest || sameParentDest}
+          >
             {mode === 'move' ? 'Move here' : 'Copy here'}
           </Button>
         </>
@@ -59,7 +72,18 @@ export function CopyMoveModal({ open, mode, serverId, sources, onClose, onConfir
       </div>
       <p className="mt-3 text-xs text-text-muted">
         {sources.length} item{sources.length === 1 ? '' : 's'} selected. Destination cannot be /mnt root.
+        Existing files at the destination are never overwritten.
       </p>
+      {invalidDest && (
+        <p className="mt-2 text-xs text-destructive">
+          You cannot {mode} a folder into itself or its own subfolder.
+        </p>
+      )}
+      {!invalidDest && sameParentDest && (
+        <p className="mt-2 text-xs text-destructive">
+          The selected item is already in this folder.
+        </p>
+      )}
     </Modal>
   );
 }
