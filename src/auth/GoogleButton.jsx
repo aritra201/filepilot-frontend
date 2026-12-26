@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../api/client';
@@ -37,24 +38,58 @@ function StyledFallback({ onClick }) {
 
 function ConfiguredGoogleButton({ onSuccess }) {
   const { googleLogin } = useAuth();
+  const containerRef = useRef(null);
+  const [buttonWidth, setButtonWidth] = useState(0);
+
+  // Google renders its button in an iframe with a fixed pixel width, so a
+  // hardcoded width overflows the card on narrow (mobile) screens. Measure
+  // the container and size the button to fit it instead.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    let resizeTimer;
+    const updateWidth = () => {
+      const width = Math.floor(container.getBoundingClientRect().width);
+      setButtonWidth((current) => (current === width ? current : width));
+    };
+    const scheduleUpdate = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(updateWidth, 150);
+    };
+
+    updateWidth();
+    const observer = new ResizeObserver(scheduleUpdate);
+    observer.observe(container);
+    return () => {
+      window.clearTimeout(resizeTimer);
+      observer.disconnect();
+    };
+  }, []);
 
   return (
-    <div className="flex w-full justify-center [&>div]:w-full">
-      <GoogleLogin
-        theme="filled_black"
-        size="large"
-        width="356"
-        text="continue_with"
-        onSuccess={async (res) => {
-          try {
-            await googleLogin(res.credential);
-            onSuccess?.();
-          } catch (err) {
-            toast.error(apiErrorMessage(err, 'Google sign-in failed'));
-          }
-        }}
-        onError={() => toast.error('Google sign-in was cancelled')}
-      />
+    <div
+      ref={containerRef}
+      className="flex min-h-10 w-full justify-center overflow-hidden [&>div]:max-w-full"
+    >
+      {buttonWidth > 0 && (
+        <GoogleLogin
+          key={Math.min(buttonWidth, 356)}
+          theme="filled_black"
+          size="large"
+          width={String(Math.min(buttonWidth, 356))}
+          text="continue_with"
+          onSuccess={async (res) => {
+            try {
+              await googleLogin(res.credential);
+              onSuccess?.();
+            } catch (err) {
+              toast.error(apiErrorMessage(err, 'Google sign-in failed'));
+            }
+          }}
+          onError={() => toast.error('Google sign-in was cancelled')}
+        />
+      )}
     </div>
   );
 }

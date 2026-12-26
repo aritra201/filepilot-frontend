@@ -2,7 +2,7 @@ import { Cloud } from 'lucide-react';
 
 export function AuthShell({ title, subtitle, children, footer }) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 text-on-surface">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background p-4 text-on-surface">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -20,7 +20,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
           </h1>
         </div>
 
-        <div className="w-full rounded-2xl border border-border bg-surface p-8 shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
+        <div className="w-full rounded-2xl border border-border bg-surface p-6 shadow-[0_20px_40px_rgba(0,0,0,0.4)] sm:p-8">
           <h2 className="mb-2 text-2xl font-semibold tracking-tight text-on-surface">{title}</h2>
           {subtitle && <p className="mb-6 text-sm text-on-surface-variant">{subtitle}</p>}
           {children}

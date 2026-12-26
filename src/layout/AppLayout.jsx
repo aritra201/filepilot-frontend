@@ -10,7 +10,7 @@ export function AppLayout() {
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
 
   return (
-    <div className="min-h-screen bg-background text-on-surface">
+    <div className="min-h-dvh bg-background text-on-surface">
       <Sidebar />
       {sidebarOpen && (
         <>
@@ -23,7 +23,7 @@ export function AppLayout() {
           <Sidebar mobile />
         </>
       )}
-      <div className="flex min-h-screen flex-col md:ml-sidebar">
+      <div className="flex min-h-dvh flex-col md:ml-sidebar">
         <TopBar />
         <main className="flex-1 pt-16">
           <Outlet />

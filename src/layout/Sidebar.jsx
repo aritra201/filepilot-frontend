@@ -17,7 +17,8 @@ export function Sidebar({ mobile = false }) {
     <aside
       className={`${
         mobile ? 'flex' : 'hidden md:flex'
-      } fixed top-0 left-0 z-50 h-screen w-sidebar flex-col border-r border-border bg-surface py-8`}
+      } fixed top-0 left-0 z-50 h-dvh w-sidebar flex-col border-r border-border bg-surface pt-8`}
+      style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
     >
       <div className="mb-8 flex items-center justify-between px-6">
         <div className="flex items-center gap-3">
@@ -40,7 +41,7 @@ export function Sidebar({ mobile = false }) {
         )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 px-2">
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2">
         {links.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -60,7 +61,7 @@ export function Sidebar({ mobile = false }) {
         ))}
       </nav>
 
-      <div className="mt-auto px-2">
+      <div className="mt-auto shrink-0 px-2">
         <button
           type="button"
           onClick={logout}
