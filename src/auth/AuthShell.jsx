@@ -27,6 +27,16 @@ export function AuthShell({ title, subtitle, children, footer }) {
         </div>
 
         {footer && <p className="mt-8 text-sm text-on-surface-variant">{footer}</p>}
+
+        <p className="mt-4 max-w-[420px] text-center text-xs text-on-surface-variant">
+          FilePilot connects to your own servers over SSH/SFTP so you can browse, upload,
+          download and manage your files from web and mobile.
+        </p>
+        <p className="mt-2 text-xs text-on-surface-variant">
+          <a className="underline" href="/privacy.html">Privacy Policy</a>
+          {' · '}
+          <a className="underline" href="/terms.html">Terms of Service</a>
+        </p>
       </main>
     </div>
   );
