@@ -2,21 +2,27 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dashboardApi } from '../api/dashboard';
 
 const POLL_MS = 2500;
-const POLL_MAX = 120;
+const POLL_MAX = 180;
 
-function pollUntilDevices(serverId, qc, attempt = 0) {
+function latestScannedAt(data) {
+  return Math.max(0, ...(data?.devices || []).map((d) => Date.parse(d.scanned_at) || 0));
+}
+
+function pollUntilDevices(serverId, qc, baseline = 0, attempt = 0, stable = 0) {
   if (attempt >= POLL_MAX) return;
 
   window.setTimeout(async () => {
     try {
       const data = await dashboardApi.get(serverId);
-      if ((data?.devices || []).length > 0) {
-        qc.setQueryData(['dashboard', serverId], data);
-        return;
-      }
-      pollUntilDevices(serverId, qc, attempt + 1);
+      qc.setQueryData(['dashboard', serverId], data);
+      const latest = latestScannedAt(data);
+      // Devices update one by one; stop after updates settle.
+      const nextStable = latest > baseline && latest === pollUntilDevices.last ? stable + 1 : 0;
+      pollUntilDevices.last = latest;
+      if (nextStable >= 6) return;
+      pollUntilDevices(serverId, qc, baseline, attempt + 1, nextStable);
     } catch {
-      pollUntilDevices(serverId, qc, attempt + 1);
+      pollUntilDevices(serverId, qc, baseline, attempt + 1, stable);
     }
   }, POLL_MS);
 }
@@ -39,7 +45,7 @@ export function useRefreshDashboard(serverId) {
         qc.setQueryData(['dashboard', serverId], data);
       }
       if (data?.queued) {
-        pollUntilDevices(serverId, qc);
+        pollUntilDevices(serverId, qc, latestScannedAt(data));
       }
       qc.invalidateQueries({ queryKey: ['dashboard', serverId] });
     },
