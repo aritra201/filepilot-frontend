@@ -36,6 +36,8 @@ export function AuthShell({ title, subtitle, children, footer }) {
           <a className="underline" href="/privacy.html">Privacy Policy</a>
           {' · '}
           <a className="underline" href="/terms.html">Terms of Service</a>
+          {' · '}
+          <a className="underline" href="/download.html">Android App</a>
         </p>
       </main>
     </div>
